@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Users - Smart Appointment Scheduler{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="dashboard-header">
+        <h1>Manage Users</h1>
+        <p>View and manage all registered users in the system</p>
+    </div>
+    
+    <div class="dashboard-section">
+        <div class="section-header">
+            <h2>Registered Users</h2>
+            <div class="search-box">
+                <input type="text" placeholder="Search users..." class="search-input" id="searchUsers">
+            </div>
+        </div>
+        
+        {% if users %}
+        <div class="appointments-table">
+            <table id="usersTable">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Registration Date</th>
+                        <th>Appointments</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ user.name }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            <span class="status-badge {% if user.role == 'admin' %}status-confirmed{% else %}status-pending{% endif %}">
+                                {{ user.role|title }}
+                            </span>
+                        </td>
+                        <td>{{ user.created_at[:10] }}</td>
+                        <td>
+                            {% set user_appointments = [] %}
+                            {% for appointment in all_appointments %}
+                                {% if appointment.user_id == user.user_id %}
+                                    {% set _ = user_appointments.append(appointment) %}
+                                {% endif %}
+                            {% endfor %}
+                            {{ user_appointments|length }}
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn-icon" title="View Profile" onclick="viewUserProfile({{ user.user_id }})">
+                                    <i class="fas fa-user"></i>
+                                </button>
+                                <button class="btn-icon" title="View Appointments" onclick="viewUserAppointments({{ user.user_id }})">
+                                    <i class="fas fa-calendar"></i>
+                                </button>
+                                {% if user.role != 'admin' %}
+                                <button class="btn-icon danger" title="Delete User" 
+                                        onclick="confirmDeleteUser({{ user.user_id }}, '{{ user.name }}')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="pagination">
+            <span>Showing {{ users|length }} users</span>
+            <!-- Pagination controls would go here in a real application -->
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-users"></i>
+            <h3>No Users Found</h3>
+            <p>There are no registered users in the system.</p>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="dashboard-section">
+        <div class="section-header">
+            <h2>User Statistics</h2>
+            <button class="btn btn-outline export-btn" data-type="users">
+                <i class="fas fa-download"></i> Export CSV
+            </button>
+        </div>
+        
+        <div class="stats-cards">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ users|length }}</h3>
+                    <p>Total Users</p>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-user-check"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ users|selectattr('created_at', '>=', last_month)|list|length }}</h3>
+                    <p>New This Month</p>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-calendar-alt"></i>
+                </div>
+                <div class="stat-content">
+                    {% set active_users = [] %}
+                    {% for user in users %}
+                        {% set user_appts = [] %}
+                        {% for appointment in all_appointments %}
+                            {% if appointment.user_id == user.user_id and appointment.date >= today %}
+                                {% set _ = user_appts.append(appointment) %}
+                            {% endif %}
+                        {% endfor %}
+                        {% if user_appts|length > 0 %}
+                            {% set _ = active_users.append(user) %}
+                        {% endif %}
+                    {% endfor %}
+                    <h3>{{ active_users|length }}</h3>
+                    <p>Active Users</p>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>
+                        {% if users|length > 0 %}
+                            {{ "%.1f"|format(all_appointments|length / users|length) }}
+                        {% else %}
+                            0
+                        {% endif %}
+                    </h3>
+                    <p>Avg. Appointments per User</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="dashboard-section">
+        <div class="section-header">
+            <h2>User Registration Trend</h2>
+        </div>
+        
+        <div class="chart-placeholder">
+            <div style="padding: 3rem; text-align: center; background: var(--light); border-radius: var(--border-radius);">
+                <i class="fas fa-chart-bar" style="font-size: 3rem; color: var(--gray); margin-bottom: 1rem;"></i>
+                <p style="color: var(--gray);">User registration chart will be displayed here</p>
+                <p style="font-size: 0.875rem; color: var(--gray);">
+                    This would show monthly user registration trends in a production environment
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- User Profile Modal -->
+<div id="userModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>User Profile</h3>
+            <button class="close-modal">&times;</button>
+        </div>
+        <div class="modal-body" id="userDetails">
+            <!-- Details will be loaded here -->
+        </div>
+    </div>
+</div>
+
+<style>
+.pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    border-top: 1px solid var(--light-gray);
+    margin-top: 1rem;
+}
+
+.chart-placeholder {
+    margin-top: 1rem;
+}
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function viewUserProfile(userId) {
+    const modal = document.getElementById('userModal');
+    const detailsDiv = document.getElementById('userDetails');
+    
+    detailsDiv.innerHTML = `
+        <div class="loading">
+            <div class="spinner"></div>
+            <p>Loading user profile...</p>
+        </div>
+    `;
+    
+    modal.style.display = 'block';
+    
+    // Simulate API call
+    setTimeout(() => {
+        detailsDiv.innerHTML = `
+            <div class="user-profile">
+                <div class="profile-header" style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+                    <div class="avatar" style="width: 80px; height: 80px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: bold;">
+                        JD
+                    </div>
+                    <div>
+                        <h4 style="margin: 0;">John Doe</h4>
+                        <p style="color: var(--gray); margin: 0.25rem 0;">john.doe@example.com</p>
+                        <span class="status-badge status-confirmed">User</span>
+                    </div>
+                </div>
+                
+                <div class="profile-details">
+                    <div class="detail-row">
+                        <strong>User ID:</strong> #${userId}
+                    </div>
+                    <div class="detail-row">
+                        <strong>Registration Date:</strong> 2024-01-01
+                    </div>
+                    <div class="detail-row">
+                        <strong>Total Appointments:</strong> 5
+                    </div>
+                    <div class="detail-row">
+                        <strong>Upcoming Appointments:</strong> 2
+                    </div>
+                    <div class="detail-row">
+                        <strong>Last Login:</strong> 2024-01-14 10:30 AM
+                    </div>
+                </div>
+                
+                <div class="modal-actions" style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--light-gray);">
+                    <button class="btn btn-primary" onclick="sendMessage(${userId})">
+                        <i class="fas fa-envelope"></i> Send Message
+                    </button>
+                    <button class="btn btn-outline" onclick="resetPassword(${userId})">
+                        <i class="fas fa-key"></i> Reset Password
+                    </button>
+                </div>
+            </div>
+        `;
+    }, 500);
+}
+
+function viewUserAppointments(userId) {
+    alert(`View appointments for user #${userId}`);
+    // In a real app, this would redirect to filtered appointments view
+}
+
+function confirmDeleteUser(userId, userName) {
+    if (confirm(`Are you sure you want to delete user "${userName}"? This action cannot be undone.`)) {
+        // In a real app, this would make an API call to delete the user
+        alert(`User "${userName}" would be deleted in a production environment.`);
+    }
+}
+
+// Close modal when clicking X or outside
+document.querySelectorAll('.close-modal').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.getElementById('userModal').style.display = 'none';
+    });
+});
+
+window.addEventListener('click', (event) => {
+    const modal = document.getElementById('userModal');
+    if (event.target === modal) {
+        modal.style.display = 'none';
+    }
+});
+
+// Search functionality
+document.getElementById('searchUsers').addEventListener('input', function() {
+    const searchTerm = this.value.toLowerCase();
+    const rows = document.querySelectorAll('#usersTable tbody tr');
+    
+    rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(searchTerm) ? '' : 'none';
+    });
+});
+
+function sendMessage(userId) {
+    const message = prompt(`Enter message to send to user #${userId}:`);
+    if (message) {
+        alert(`Message sent to user #${userId}: "${message}"`);
+    }
+}
+
+function resetPassword(userId) {
+    if (confirm(`Reset password for user #${userId}? A reset link will be sent to their email.`)) {
+        alert(`Password reset initiated for user #${userId}`);
+    }
+}
+</script>
+{% endblock %}

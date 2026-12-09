@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Services - Smart Appointment Scheduler{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="dashboard-header">
+        <h1>Manage Services</h1>
+        <p>Add, edit, or disable services offered by your organization</p>
+    </div>
+    
+    <div class="dashboard-section">
+        <div class="section-header">
+            <h2>Add New Service</h2>
+        </div>
+        
+        <form method="POST" action="{{ url_for('add_service') }}" class="auth-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="service_name">Service Name</label>
+                    <input type="text" id="service_name" name="service_name" class="form-control" 
+                           placeholder="e.g., General Consultation" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="duration_minutes">Duration (minutes)</label>
+                    <input type="number" id="duration_minutes" name="duration_minutes" 
+                           class="form-control" min="15" max="180" step="15" value="60" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" class="form-control" 
+                          rows="3" placeholder="Describe the service..."></textarea>
+            </div>
+            
+            <div class="form-actions">
+                <button type="reset" class="btn btn-outline">Clear</button>
+                <button type="submit" class="btn btn-primary">Add Service</button>
+            </div>
+        </form>
+    </div>
+    
+    <div class="dashboard-section">
+        <div class="section-header">
+            <h2>Existing Services</h2>
+            <div class="search-box">
+                <input type="text" placeholder="Search services..." class="search-input">
+            </div>
+        </div>
+        
+        {% if services %}
+        <div class="appointments-table">
+            <table id="servicesTable">
+                <thead>
+                    <tr>
+                        <th>Service Name</th>
+                        <th>Description</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for service in services %}
+                    <tr>
+                        <td>{{ service.service_name }}</td>
+                        <td>{{ service.description or 'No description' }}</td>
+                        <td>{{ service.duration_minutes }} minutes</td>
+                        <td>
+                            {% if service.is_active %}
+                            <span class="status-badge status-confirmed">Active</span>
+                            {% else %}
+                            <span class="status-badge status-cancelled">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn-icon" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <a href="{{ url_for('toggle_service', service_id=service.service_id) }}" 
+                                   class="btn-icon {% if service.is_active %}danger{% else %}success{% endif %}" 
+                                   title="{% if service.is_active %}Disable{% else %}Enable{% endif %}"
+                                   onclick="return confirm('Are you sure you want to {% if service.is_active %}disable{% else %}enable{% endif %} this service?')">
+                                    <i class="fas fa-power-off"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-concierge-bell"></i>
+            <h3>No Services Found</h3>
+            <p>Add your first service using the form above.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

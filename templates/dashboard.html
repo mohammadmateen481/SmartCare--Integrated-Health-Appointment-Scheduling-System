@@ -1,0 +1,365 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Smart Appointment Scheduler{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="dashboard">
+
+    <!-- HEADER -->
+    <div class="dashboard-header">
+        <h1>Welcome, {{ session.name }}!</h1>
+        <p>Manage your appointments and book new ones</p>
+    </div>
+
+
+    <!-- STATISTICS -->
+    <div class="dashboard-stats">
+
+        <!-- PENDING -->
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-clock"></i>
+            </div>
+
+            <div class="stat-content">
+                <h3>
+                    {{ appointments | selectattr('status', 'equalto', 'pending') | list | length }}
+                </h3>
+                <p>Pending Appointments</p>
+            </div>
+        </div>
+
+
+        <!-- COMPLETED -->
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+
+            <div class="stat-content">
+                <h3>
+                    {{ appointments | selectattr('status', 'equalto', 'completed') | list | length }}
+                </h3>
+                <p>Completed Appointments</p>
+            </div>
+        </div>
+
+
+        <!-- CANCELLED -->
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-times-circle"></i>
+            </div>
+
+            <div class="stat-content">
+                <h3>
+                    {{ appointments | selectattr('status', 'equalto', 'cancelled') | list | length }}
+                </h3>
+                <p>Cancelled Appointments</p>
+            </div>
+        </div>
+
+
+        <!-- TOTAL -->
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-history"></i>
+            </div>
+
+            <div class="stat-content">
+                <h3>{{ appointments | length }}</h3>
+                <p>Total Appointments</p>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- QUICK ACTIONS -->
+    <div class="dashboard-actions">
+
+        <a href="{{ url_for('book_appointment') }}" class="action-card primary">
+
+            <i class="fas fa-calendar-plus"></i>
+
+            <h3>Book New Appointment</h3>
+
+            <p>
+                Schedule a new appointment with available services
+            </p>
+
+        </a>
+
+
+        <a href="#my-appointments" class="action-card">
+
+            <i class="fas fa-history"></i>
+
+            <h3>View Appointments</h3>
+
+            <p>
+                Check your upcoming and past appointments
+            </p>
+
+        </a>
+
+
+        <a href="#" class="action-card">
+
+            <i class="fas fa-user-cog"></i>
+
+            <h3>Profile Settings</h3>
+
+            <p>
+                Update your personal information
+            </p>
+
+        </a>
+
+    </div>
+
+
+    <!-- MY APPOINTMENTS -->
+    <div class="dashboard-section" id="my-appointments">
+
+        <div class="section-header">
+
+            <h2>My Appointments</h2>
+
+            <div class="section-actions">
+
+                <a href="{{ url_for('book_appointment') }}"
+                   class="btn btn-primary">
+
+                    <i class="fas fa-plus"></i>
+                    Book New
+
+                </a>
+
+            </div>
+
+        </div>
+
+
+        {% if appointments %}
+
+        <div class="appointments-table">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Service</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for appointment in appointments %}
+
+                    <tr>
+
+                        <!-- SERVICE -->
+                        <td>
+                            {{ appointment.service_name }}
+                        </td>
+
+
+                        <!-- DATE -->
+                        <td>
+                            {{ appointment.date }}
+                        </td>
+
+
+                        <!-- TIME -->
+                        <td>
+                            {{ appointment.time }}
+                        </td>
+
+
+                        <!-- STATUS -->
+                        <td>
+
+                            {% if appointment.status == 'pending' %}
+
+                                <span class="status-badge status-pending">
+                                    <i class="fas fa-clock"></i>
+                                    Pending
+                                </span>
+
+                            {% elif appointment.status == 'completed' %}
+
+                                <span class="status-badge status-completed">
+                                    <i class="fas fa-check-circle"></i>
+                                    Completed
+                                </span>
+
+                            {% elif appointment.status == 'cancelled' %}
+
+                                <span class="status-badge status-cancelled">
+                                    <i class="fas fa-times-circle"></i>
+                                    Cancelled
+                                </span>
+
+                            {% else %}
+
+                                <span class="status-badge">
+                                    {{ appointment.status|title }}
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- ACTIONS -->
+                        <td>
+
+                            <div class="action-buttons">
+
+
+                                <!-- CANCEL ONLY IF PENDING -->
+                                {% if appointment.status == 'pending' %}
+
+                                <a href="{{ url_for(
+                                    'cancel_appointment',
+                                    appointment_id=appointment.appointment_id
+                                ) }}"
+                                   class="btn-icon danger"
+                                   title="Cancel Appointment"
+                                   onclick="return confirm(
+                                       'Are you sure you want to cancel this appointment?'
+                                   )">
+
+                                    <i class="fas fa-times"></i>
+
+                                </a>
+
+                                {% elif appointment.status == 'completed' %}
+
+                                <span class="appointment-action-text">
+                                    <i class="fas fa-check"></i>
+                                    Checkup Completed
+                                </span>
+
+                                {% elif appointment.status == 'cancelled' %}
+
+                                <span class="appointment-action-text">
+                                    <i class="fas fa-ban"></i>
+                                    Cancelled
+                                </span>
+
+                                {% endif %}
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        {% else %}
+
+        <div class="empty-state">
+
+            <i class="fas fa-calendar-times"></i>
+
+            <h3>No Appointments Yet</h3>
+
+            <p>
+                You haven't booked any appointments.
+                Book your first appointment now!
+            </p>
+
+            <a href="{{ url_for('book_appointment') }}"
+               class="btn btn-primary">
+
+                <i class="fas fa-calendar-plus"></i>
+                Book Appointment
+
+            </a>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- AVAILABLE SERVICES -->
+    <div class="dashboard-section">
+
+        <div class="section-header">
+            <h2>Available Services</h2>
+        </div>
+
+
+        <div class="services-grid">
+
+            {% for service in services %}
+
+            <div class="service-card">
+
+                <div class="service-icon">
+                    <i class="fas fa-stethoscope"></i>
+                </div>
+
+
+                <h3>
+                    {{ service.service_name }}
+                </h3>
+
+
+                <p>
+                    {{ service.description }}
+                </p>
+
+
+                <div class="service-meta">
+
+                    <span>
+                        <i class="fas fa-clock"></i>
+                        {{ service.duration_minutes }} min
+                    </span>
+
+                </div>
+
+
+                <a href="{{ url_for('book_appointment') }}"
+                   class="btn btn-outline btn-small">
+
+                    Book Now
+
+                </a>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

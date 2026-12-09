@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block title %}Book Appointment - Smart Appointment Scheduler{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="dashboard-header">
+        <h1>Book New Appointment</h1>
+        <p>Select a service, date, and available time slot</p>
+    </div>
+    
+    <div class="booking-container">
+        <div class="booking-card">
+            <form method="POST" action="{{ url_for('book_appointment') }}" id="bookingForm">
+                <div class="form-section">
+                    <h3>1. Select Service</h3>
+                    <div class="form-group">
+                        <label for="service_id">Choose a Service</label>
+                        <select id="service_id" name="service_id" class="form-select" required>
+                            <option value="">Select a service...</option>
+                            {% for service in services %}
+                            <option value="{{ service.service_id }}">{{ service.service_name }} ({{ service.duration_minutes }} minutes)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-section">
+                    <h3>2. Select Date</h3>
+                    <div class="form-group">
+                        <label for="date">Appointment Date</label>
+                        <input type="date" id="date" name="date" class="form-control" min="{{ today }}" required>
+                        <small class="form-text">Select a date within the next 30 days</small>
+                    </div>
+                </div>
+                
+                <div class="form-section">
+                    <h3>3. Select Time Slot</h3>
+                    <div class="form-group">
+                        <label for="time">Available Time Slots</label>
+                        <div id="timeSlots" class="time-slots">
+                            <div class="time-slots-placeholder">
+                                <p>Please select a service and date to see available time slots</p>
+                            </div>
+                        </div>
+                        <input type="hidden" id="time" name="time" required>
+                    </div>
+                </div>
+                
+                <div class="form-section">
+                    <h3>4. Additional Notes (Optional)</h3>
+                    <div class="form-group">
+                        <label for="notes">Notes for the appointment</label>
+                        <textarea id="notes" name="notes" class="form-control" rows="3" placeholder="Any special requirements or notes..."></textarea>
+                    </div>
+                </div>
+                
+                <div class="form-actions">
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-outline">Cancel</a>
+                    <button type="submit" class="btn btn-primary" id="submitBtn" disabled>
+                        <i class="fas fa-calendar-check"></i> Book Appointment
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <div class="booking-sidebar">
+            <div class="sidebar-card">
+                <h3>Booking Summary</h3>
+                <div id="bookingSummary" class="booking-summary">
+                    <div class="summary-placeholder">
+                        <p>Your booking details will appear here</p>
+                    </div>
+                </div>
+                
+                <div class="sidebar-tips">
+                    <h4><i class="fas fa-lightbulb"></i> Tips</h4>
+                    <ul>
+                        <li>Book at least 24 hours in advance</li>
+                        <li>Arrive 10 minutes before your appointment</li>
+                        <li>Cancel at least 2 hours before if you cannot make it</li>
+                        <li>Bring any required documents or IDs</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const serviceSelect = document.getElementById('service_id');
+    const dateInput = document.getElementById('date');
+    const timeInput = document.getElementById('time');
+    const timeSlotsContainer = document.getElementById('timeSlots');
+    const bookingSummary = document.getElementById('bookingSummary');
+    const submitBtn = document.getElementById('submitBtn');
+    const today = new Date().toISOString().split('T')[0];
+    
+    // Set min date to today and max to 30 days from now
+    dateInput.min = today;
+    const maxDate = new Date();
+    maxDate.setDate(maxDate.getDate() + 30);
+    dateInput.max = maxDate.toISOString().split('T')[0];
+    
+    // Function to load available time slots
+    function loadTimeSlots() {
+        const serviceId = serviceSelect.value;
+        const date = dateInput.value;
+        
+        if (!serviceId || !date) {
+            timeSlotsContainer.innerHTML = `
+                <div class="time-slots-placeholder">
+                    <p>Please select a service and date to see available time slots</p>
+                </div>
+            `;
+            timeInput.value = '';
+            submitBtn.disabled = true;
+            updateBookingSummary();
+            return;
+        }
+        
+        // Show loading
+        timeSlotsContainer.innerHTML = `
+            <div class="time-slots-loading">
+                <div class="spinner"></div>
+                <p>Loading available time slots...</p>
+            </div>
+        `;
+        
+        // Fetch available slots from API
+        fetch(`/api/available_slots?date=${date}&service_id=${serviceId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    timeSlotsContainer.innerHTML = `
+                        <div class="time-slots-error">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <p>${data.error}</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                if (data.slots.length === 0) {
+                    timeSlotsContainer.innerHTML = `
+                        <div class="time-slots-empty">
+                            <i class="fas fa-calendar-times"></i>
+                            <p>No available time slots for this date. Please try another date.</p>
+                        </div>
+                    `;
+                    timeInput.value = '';
+                    submitBtn.disabled = true;
+                } else {
+                    timeSlotsContainer.innerHTML = '';
+                    data.slots.forEach(slot => {
+                        const slotElement = document.createElement('button');
+                        slotElement.type = 'button';
+                        slotElement.className = 'time-slot';
+                        slotElement.textContent = slot;
+                        slotElement.addEventListener('click', function() {
+                            // Remove active class from all slots
+                            document.querySelectorAll('.time-slot').forEach(s => {
+                                s.classList.remove('active');
+                            });
+                            // Add active class to clicked slot
+                            this.classList.add('active');
+                            timeInput.value = slot;
+                            submitBtn.disabled = false;
+                            updateBookingSummary();
+                        });
+                        timeSlotsContainer.appendChild(slotElement);
+                    });
+                }
+                updateBookingSummary();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                timeSlotsContainer.innerHTML = `
+                    <div class="time-slots-error">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p>Failed to load time slots. Please try again.</p>
+                    </div>
+                `;
+            });
+    }
+    
+    // Function to update booking summary
+    function updateBookingSummary() {
+        const serviceId = serviceSelect.value;
+        const serviceName = serviceSelect.options[serviceSelect.selectedIndex]?.text.split(' (')[0] || '';
+        const date = dateInput.value;
+        const time = timeInput.value;
+        
+        if (!serviceId || !date) {
+            bookingSummary.innerHTML = `
+                <div class="summary-placeholder">
+                    <p>Your booking details will appear here</p>
+                </div>
+            `;
+            return;
+        }
+        
+        let summaryHTML = `
+            <div class="summary-item">
+                <span>Service:</span>
+                <strong>${serviceName}</strong>
+            </div>
+            <div class="summary-item">
+                <span>Date:</span>
+                <strong>${date}</strong>
+            </div>
+        `;
+        
+        if (time) {
+            summaryHTML += `
+                <div class="summary-item">
+                    <span>Time:</span>
+                    <strong>${time}</strong>
+                </div>
+            `;
+        } else {
+            summaryHTML += `
+                <div class="summary-item">
+                    <span>Time:</span>
+                    <em>Not selected</em>
+                </div>
+            `;
+        }
+        
+        bookingSummary.innerHTML = summaryHTML;
+    }
+    
+    // Event listeners
+    serviceSelect.addEventListener('change', function() {
+        loadTimeSlots();
+        updateBookingSummary();
+    });
+    
+    dateInput.addEventListener('change', function() {
+        loadTimeSlots();
+        updateBookingSummary();
+    });
+    
+    // Initial update
+    updateBookingSummary();
+});
+</script>
+{% endblock %}

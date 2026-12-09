@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+
+{% block title %}My Appointments - Smart Appointment Scheduler{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="dashboard-header">
+        <h1>My Appointments</h1>
+        <p>View and manage all your appointments</p>
+    </div>
+    
+    <div class="dashboard-section">
+        <div class="section-header">
+            <h2>Appointment History</h2>
+            <a href="{{ url_for('book_appointment') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Book New Appointment
+            </a>
+        </div>
+        
+        {% if appointments %}
+        <div class="appointments-tabs">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="filterAppointments('all')">All</button>
+                <button class="tab-btn" onclick="filterAppointments('upcoming')">Upcoming</button>
+                <button class="tab-btn" onclick="filterAppointments('past')">Past</button>
+                <button class="tab-btn" onclick="filterAppointments('cancelled')">Cancelled</button>
+            </div>
+            
+            <div class="appointments-list" id="appointmentsList">
+                {% for appointment in appointments %}
+                <div class="appointment-card" data-status="{{ appointment.status }}" data-date="{{ appointment.date }}">
+                    <div class="appointment-header">
+                        <h3>{{ appointment.service_name }}</h3>
+                        <span class="status-badge status-{{ appointment.status }}">
+                            {{ appointment.status|title }}
+                        </span>
+                    </div>
+                    
+                    <div class="appointment-details">
+                        <div class="detail">
+                            <i class="fas fa-calendar"></i>
+                            <span>{{ appointment.date }}</span>
+                        </div>
+                        <div class="detail">
+                            <i class="fas fa-clock"></i>
+                            <span>{{ appointment.time }}</span>
+                        </div>
+                        <div class="detail">
+                            <i class="fas fa-clock"></i>
+                            <span>{{ appointment.duration_minutes or 60 }} minutes</span>
+                        </div>
+                    </div>
+                    
+                    <div class="appointment-notes">
+                        <p><strong>Notes:</strong> {{ appointment.notes or 'No additional notes' }}</p>
+                    </div>
+                    
+                    <div class="appointment-actions">
+                        {% if appointment.status in ['pending', 'confirmed'] %}
+                        <a href="{{ url_for('cancel_appointment', appointment_id=appointment.appointment_id) }}" 
+                           class="btn btn-outline btn-small danger"
+                           onclick="return confirm('Are you sure you want to cancel this appointment?')">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                        {% endif %}
+                        
+                        {% if appointment.status == 'confirmed' %}
+                        <button class="btn btn-outline btn-small" onclick="rescheduleAppointment({{ appointment.appointment_id }})">
+                            <i class="fas fa-calendar-alt"></i> Reschedule
+                        </button>
+                        {% endif %}
+                        
+                        <button class="btn btn-outline btn-small" onclick="viewAppointmentDetails({{ appointment.appointment_id }})">
+                            <i class="fas fa-eye"></i> Details
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-calendar-times"></i>
+            <h3>No Appointments Yet</h3>
+            <p>You haven't booked any appointments. Schedule your first appointment now!</p>
+            <a href="{{ url_for('book_appointment') }}" class="btn btn-primary">Book Your First Appointment</a>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="dashboard-section">
+        <div class="section-header">
+            <h2>Appointment Statistics</h2>
+        </div>
+        
+        <div class="stats-cards">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ appointments|selectattr('status', 'equalto', 'confirmed')|list|length }}</h3>
+                    <p>Confirmed</p>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ appointments|selectattr('status', 'equalto', 'pending')|list|length }}</h3>
+                    <p>Pending</p>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-calendar-day"></i>
+                </div>
+                <div class="stat-content">
+                    {% set upcoming = [] %}
+                    {% for appointment in appointments %}
+                        {% if appointment.date >= today and appointment.status in ['pending', 'confirmed'] %}
+                            {% set _ = upcoming.append(appointment) %}
+                        {% endif %}
+                    {% endfor %}
+                    <h3>{{ upcoming|length }}</h3>
+                    <p>Upcoming</p>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-history"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ appointments|length }}</h3>
+                    <p>Total</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.appointments-tabs {
+    margin-top: 1rem;
+}
+
+.tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--light-gray);
+    padding-bottom: 0.5rem;
+}
+
+.tab-btn {
+    padding: 0.5rem 1.5rem;
+    background: none;
+    border: none;
+    border-radius: var(--border-radius);
+    cursor: pointer;
+    font-weight: 500;
+    color: var(--gray);
+    transition: var(--transition);
+}
+
+.tab-btn:hover {
+    background-color: var(--light-gray);
+}
+
+.tab-btn.active {
+    background-color: var(--primary);
+    color: white;
+}
+
+.appointments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.appointment-card {
+    background-color: white;
+    border-radius: var(--border-radius);
+    padding: 1.5rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    border-left: 4px solid var(--primary);
+    transition: var(--transition);
+}
+
+.appointment-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.appointment-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.appointment-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.detail {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--gray);
+}
+
+.detail i {
+    color: var(--primary);
+}
+
+.appointment-notes {
+    padding: 1rem;
+    background-color: var(--light);
+    border-radius: var(--border-radius);
+    margin-bottom: 1rem;
+}
+
+.appointment-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.btn-small.danger {
+    color: var(--danger);
+    border-color: var(--danger);
+}
+
+.btn-small.danger:hover {
+    background-color: var(--danger);
+    color: white;
+}
+</style>
+
+<script>
+function filterAppointments(filter) {
+    const cards = document.querySelectorAll('.appointment-card');
+    const today = new Date().toISOString().split('T')[0];
+    
+    cards.forEach(card => {
+        const status = card.dataset.status;
+        const date = card.dataset.date;
+        
+        let show = false;
+        
+        switch(filter) {
+            case 'all':
+                show = true;
+                break;
+            case 'upcoming':
+                show = (status === 'pending' || status === 'confirmed') && date >= today;
+                break;
+            case 'past':
+                show = date < today;
+                break;
+            case 'cancelled':
+                show = status === 'cancelled';
+                break;
+        }
+        
+        card.style.display = show ? 'block' : 'none';
+    });
+    
+    // Update active tab
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.textContent.toLowerCase() === filter) {
+            btn.classList.add('active');
+        }
+    });
+}
+
+function viewAppointmentDetails(appointmentId) {
+    alert(`Viewing details for appointment #${appointmentId}`);
+    // In a real app, this would open a modal or redirect to details page
+}
+
+function rescheduleAppointment(appointmentId) {
+    if (confirm('Reschedule this appointment?')) {
+        // In a real app, this would redirect to rescheduling page
+        alert(`Redirecting to reschedule appointment #${appointmentId}`);
+    }
+}
+</script>
+{% endblock %}

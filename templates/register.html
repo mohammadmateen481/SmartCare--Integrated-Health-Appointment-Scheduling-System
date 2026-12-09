@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Register - Smart Appointment Scheduler{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <div class="auth-header">
+            <h2>Create Your Account</h2>
+            <p>Join our platform to start scheduling appointments</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('register') }}" class="auth-form">
+
+            <div class="form-group">
+                <label for="name">Full Name</label>
+                <div class="input-with-icon">
+                    <i class="fas fa-user"></i>
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        placeholder="John Doe"
+                        required
+                    >
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <div class="input-with-icon">
+                    <i class="fas fa-envelope"></i>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="you@example.com"
+                        required
+                    >
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="phone">Phone Number</label>
+                <div class="input-with-icon">
+                    <i class="fas fa-phone"></i>
+                    <input
+                        type="tel"
+                        id="phone"
+                        name="phone"
+                        placeholder="+91XXXXXXXXXX"
+                        required
+                    >
+                </div>
+                <small class="form-text">
+                    Include the country code, for example +91
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <div class="input-with-icon">
+                    <i class="fas fa-lock"></i>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Create a strong password"
+                        required
+                    >
+                </div>
+                <small class="form-text">
+                    Password must be at least 8 characters long
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="confirm_password">Confirm Password</label>
+                <div class="input-with-icon">
+                    <i class="fas fa-lock"></i>
+                    <input
+                        type="password"
+                        id="confirm_password"
+                        name="confirm_password"
+                        placeholder="Confirm your password"
+                        required
+                    >
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="checkbox">
+                    <input type="checkbox" name="terms" required>
+                    <span>
+                        I agree to the <a href="#">Terms of Service</a>
+                        and <a href="#">Privacy Policy</a>
+                    </span>
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">
+                Create Account
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <p>
+                Already have an account?
+                <a href="{{ url_for('login') }}">Login here</a>
+            </p>
+        </div>
+    </div>
+
+    <div class="auth-side">
+        <div class="auth-side-content">
+            <h3>Why Register?</h3>
+            <p>Create an account to enjoy these benefits:</p>
+
+            <div class="benefits">
+                <div class="benefit">
+                    <i class="fas fa-calendar-check"></i>
+                    <span>Book appointments 24/7</span>
+                </div>
+
+                <div class="benefit">
+                    <i class="fas fa-bell"></i>
+                    <span>Get appointment reminders</span>
+                </div>
+
+                <div class="benefit">
+                    <i class="fas fa-history"></i>
+                    <span>View booking history</span>
+                </div>
+
+                <div class="benefit">
+                    <i class="fas fa-clock"></i>
+                    <span>Save time with quick booking</span>
+                </div>
+
+                <div class="benefit">
+                    <i class="fas fa-user-shield"></i>
+                    <span>Secure personal data</span>
+                </div>
+
+                <div class="benefit">
+                    <i class="fas fa-mobile-alt"></i>
+                    <span>Access from any device</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Smart Appointment Scheduler{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-content">
+        <h1>Smart Appointment Scheduler</h1>
+        <p class="subtitle">Streamline your scheduling process with our intelligent booking system</p>
+        <div class="hero-buttons">
+            {% if not session.user_id %}
+                <a href="{{ url_for('register') }}" class="btn btn-primary btn-large">Get Started Free</a>
+                <a href="{{ url_for('login') }}" class="btn btn-outline btn-large">Login</a>
+            {% else %}
+                <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-large">Go to Dashboard</a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="hero-image">
+        <img src="https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Appointment Scheduling">
+    </div>
+</section>
+
+<section class="features" id="features">
+    <div class="section-header">
+        <h2>Key Features</h2>
+        <p>Everything you need for efficient appointment management</p>
+    </div>
+    
+    <div class="features-grid">
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <h3>Secure Authentication</h3>
+            <p>Role-based access with encrypted password storage for maximum security.</p>
+        </div>
+        
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-calendar-check"></i>
+            </div>
+            <h3>Real-time Availability</h3>
+            <p>Check slot availability in real-time to prevent double bookings.</p>
+        </div>
+        
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-user-tie"></i>
+            </div>
+            <h3>Role-based Access</h3>
+            <p>Separate dashboards for users and administrators with appropriate controls.</p>
+        </div>
+        
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-database"></i>
+            </div>
+            <h3>Secure Data Storage</h3>
+            <p>All data is securely stored in SQL database with proper backup mechanisms.</p>
+        </div>
+        
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-mobile-alt"></i>
+            </div>
+            <h3>Responsive Design</h3>
+            <p>Works perfectly on all devices - desktop, tablet, and mobile.</p>
+        </div>
+        
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-bell"></i>
+            </div>
+            <h3>Smart Notifications</h3>
+            <p>Get notified about upcoming appointments and status changes.</p>
+        </div>
+    </div>
+</section>
+
+<section class="how-it-works">
+    <div class="section-header">
+        <h2>How It Works</h2>
+        <p>Simple steps to manage your appointments</p>
+    </div>
+    
+    <div class="steps">
+        <div class="step">
+            <div class="step-number">1</div>
+            <h3>Register & Login</h3>
+            <p>Create your account with email verification for security.</p>
+        </div>
+        
+        <div class="step">
+            <div class="step-number">2</div>
+            <h3>Select Service</h3>
+            <p>Choose from available services and view available time slots.</p>
+        </div>
+        
+        <div class="step">
+            <div class="step-number">3</div>
+            <h3>Book Appointment</h3>
+            <p>Pick a convenient date and time, and confirm your booking.</p>
+        </div>
+        
+        <div class="step">
+            <div class="step-number">4</div>
+            <h3>Manage & Track</h3>
+            <p>View, reschedule, or cancel appointments from your dashboard.</p>
+        </div>
+    </div>
+</section>
+
+<section class="cta" id="about">
+    <div class="cta-content">
+        <h2>Ready to Simplify Your Scheduling?</h2>
+        <p>Join thousands of users who trust our system for their appointment management needs.</p>
+        {% if not session.user_id %}
+            <a href="{{ url_for('register') }}" class="btn btn-primary btn-large">Start Free Today</a>
+        {% else %}
+            <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-large">Go to Dashboard</a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
